@@ -1,0 +1,277 @@
+{
+  "_note": "Female voices only. Edit this file to change the voice lists; the Make voice previews workflow records samples for new ones.",
+  "gptLive": [
+    {
+      "id": "marin",
+      "label": "Marin (default)"
+    },
+    {
+      "id": "gleam",
+      "label": "Gleam (North American)"
+    },
+    {
+      "id": "meridian",
+      "label": "Meridian (North American)"
+    },
+    {
+      "id": "delta",
+      "label": "Delta (Southern U.S.)"
+    },
+    {
+      "id": "cinder",
+      "label": "Cinder (Southern U.S.)"
+    },
+    {
+      "id": "vesper",
+      "label": "Vesper (British)"
+    },
+    {
+      "id": "willow",
+      "label": "Willow (Irish)"
+    },
+    {
+      "id": "stone",
+      "label": "Stone (Irish)"
+    },
+    {
+      "id": "quartz",
+      "label": "Quartz (Australian)"
+    },
+    {
+      "id": "ripple",
+      "label": "Ripple (Australian)"
+    },
+    {
+      "id": "beacon",
+      "label": "Beacon (Filipino)"
+    }
+  ],
+  "grokVoice": [
+    {
+      "id": "eve",
+      "label": "Eve (energetic, upbeat)"
+    },
+    {
+      "id": "ara",
+      "label": "Ara (warm, friendly)"
+    },
+    {
+      "id": "aurora",
+      "label": "Aurora (newer)"
+    },
+    {
+      "id": "luna",
+      "label": "Luna (newer)"
+    },
+    {
+      "id": "liora",
+      "label": "Liora (newer, calm)"
+    },
+    {
+      "id": "carina",
+      "label": "Carina (newer)"
+    },
+    {
+      "id": "celeste",
+      "label": "Celeste (newer)"
+    }
+  ],
+  "ttsGroups": [
+    {
+      "group": "Grok voices",
+      "options": [
+        {
+          "id": "xai/tts-1:eve",
+          "label": "Eve (energetic, upbeat)"
+        },
+        {
+          "id": "xai/tts-1:ara",
+          "label": "Ara (warm, friendly)"
+        },
+        {
+          "id": "xai/tts-1:aurora",
+          "label": "Aurora (newer)"
+        },
+        {
+          "id": "xai/tts-1:luna",
+          "label": "Luna (newer)"
+        },
+        {
+          "id": "xai/tts-1:liora",
+          "label": "Liora (newer, calm)"
+        },
+        {
+          "id": "xai/tts-1:carina",
+          "label": "Carina (newer)"
+        },
+        {
+          "id": "xai/tts-1:celeste",
+          "label": "Celeste (newer)"
+        }
+      ]
+    },
+    {
+      "group": "Deepgram voices",
+      "options": [
+        {
+          "id": "deepgram/aura-2:thalia",
+          "label": "Thalia (clear, confident, energetic)"
+        },
+        {
+          "id": "deepgram/aura-2:andromeda",
+          "label": "Andromeda (casual, expressive)"
+        },
+        {
+          "id": "deepgram/aura-2:aurora",
+          "label": "Aurora (cheerful, energetic)"
+        },
+        {
+          "id": "deepgram/aura-2:delia",
+          "label": "Delia (casual, friendly, breathy)"
+        },
+        {
+          "id": "deepgram/aura-2:helena",
+          "label": "Helena (caring, natural, raspy)"
+        },
+        {
+          "id": "deepgram/aura-2:juno",
+          "label": "Juno (natural, melodic, breathy)"
+        },
+        {
+          "id": "deepgram/aura-2:luna",
+          "label": "Luna (friendly, natural)"
+        },
+        {
+          "id": "deepgram/aura-2:phoebe",
+          "label": "Phoebe (energetic, warm, casual)"
+        },
+        {
+          "id": "deepgram/aura-2:selene",
+          "label": "Selene (expressive, energetic)"
+        },
+        {
+          "id": "deepgram/aura-2:ophelia",
+          "label": "Ophelia (expressive, enthusiastic)"
+        },
+        {
+          "id": "deepgram/aura-2:iris",
+          "label": "Iris (cheerful, positive)"
+        },
+        {
+          "id": "deepgram/aura-2:minerva",
+          "label": "Minerva (positive, friendly)"
+        },
+        {
+          "id": "deepgram/aura-2:cora",
+          "label": "Cora (smooth, melodic)"
+        },
+        {
+          "id": "deepgram/aura-2:cordelia",
+          "label": "Cordelia (approachable, warm)"
+        },
+        {
+          "id": "deepgram/aura-2:hera",
+          "label": "Hera (smooth, warm)"
+        },
+        {
+          "id": "deepgram/aura-2:harmonia",
+          "label": "Harmonia (empathetic, calm)"
+        },
+        {
+          "id": "deepgram/aura-2:vesta",
+          "label": "Vesta (natural, patient)"
+        },
+        {
+          "id": "deepgram/aura-2:asteria",
+          "label": "Asteria (clear, confident)"
+        },
+        {
+          "id": "deepgram/aura-2:athena",
+          "label": "Athena (calm, professional)"
+        },
+        {
+          "id": "deepgram/aura-2:callista",
+          "label": "Callista (clear, energetic)"
+        },
+        {
+          "id": "deepgram/aura-2:electra",
+          "label": "Electra (professional, engaging)"
+        },
+        {
+          "id": "deepgram/aura-2:janus",
+          "label": "Janus (Southern, smooth)"
+        },
+        {
+          "id": "deepgram/aura-2:amalthea",
+          "label": "Amalthea (Filipino, cheerful)"
+        },
+        {
+          "id": "deepgram/aura-2:theia",
+          "label": "Theia (Australian, expressive)"
+        },
+        {
+          "id": "deepgram/aura-2:pandora",
+          "label": "Pandora (British, smooth, breathy)"
+        }
+      ]
+    },
+    {
+      "group": "Inworld voices",
+      "options": [
+        {
+          "id": "inworld/inworld-tts-2:Ashley",
+          "label": "Ashley (warm, natural)"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Julia",
+          "label": "Julia"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Sarah",
+          "label": "Sarah"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Elizabeth",
+          "label": "Elizabeth"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Deborah",
+          "label": "Deborah (gentle, elegant)"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Pixie",
+          "label": "Pixie (playful)"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Olivia",
+          "label": "Olivia (British, upbeat)"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Wendy",
+          "label": "Wendy (British, posh)"
+        },
+        {
+          "id": "inworld/inworld-tts-2:Priya",
+          "label": "Priya (Indian accent)"
+        }
+      ]
+    },
+    {
+      "group": "Rime voices",
+      "options": [
+        {
+          "id": "rime/coda:celeste",
+          "label": "Celeste (chill Gen-Z)"
+        },
+        {
+          "id": "rime/coda:luna",
+          "label": "Luna (chill but excitable)"
+        },
+        {
+          "id": "rime/coda:astra",
+          "label": "Astra (upbeat, chipper)"
+        }
+      ]
+    }
+  ]
+}

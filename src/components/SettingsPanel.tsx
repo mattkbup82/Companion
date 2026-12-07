@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { previewUrl } from "@/lib/voices";
 
 type VoiceOption = { id: string; label: string };
 type VoiceSetting = { key: string; label: string; groups: { group: string; options: VoiceOption[] }[] };
@@ -44,6 +45,16 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const playPreview = (key: string, voice: string) => {
+    const url = previewUrl(key, voice);
+    if (!url) return;
+    audioRef.current?.pause();
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audio.play().catch(() => setError("No sample for this voice yet. Try again in a few minutes."));
+  };
 
   const post = useCallback(
     async (body: Record<string, unknown>) => {
@@ -102,6 +113,7 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
   };
 
   const saveVoice = async (key: string, voice: string) => {
+    playPreview(key, voice);
     setBusy(true);
     setError(null);
     setStatus(null);
@@ -191,26 +203,38 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
             {data.voiceSettings.map((vs) => (
               <label key={vs.key} className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {vs.label}
-                <select
-                  value={data.voices[vs.key] ?? ""}
-                  onChange={(e) => void saveVoice(vs.key, e.target.value)}
-                  disabled={busy || !data.storage}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground"
-                >
-                  {vs.groups.map((g) => (
-                    <optgroup key={g.group} label={g.group}>
-                      {g.options.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <select
+                    value={data.voices[vs.key] ?? ""}
+                    onChange={(e) => void saveVoice(vs.key, e.target.value)}
+                    disabled={busy || !data.storage}
+                    className="w-full min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-base text-foreground"
+                  >
+                    {vs.groups.map((g) => (
+                      <optgroup key={g.group} label={g.group}>
+                        {g.options.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {previewUrl(vs.key, data.voices[vs.key] ?? "") ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => playPreview(vs.key, data.voices[vs.key] ?? "")}
+                      aria-label="Play sample"
+                    >
+                      ▶
+                    </Button>
+                  ) : null}
+                </div>
               </label>
             ))}
             <p className="text-xs text-muted-foreground">
-              GPT-Live and Grok Voice can only use their own voices. The text models can use any voice in the big list. If a call won&apos;t start after changing a voice, switch it back.
+              Picking a voice plays a sample (tap ▶ to hear it again). GPT-Live voices can&apos;t be sampled outside a call. GPT-Live and Grok Voice only use their own voices; the text models can use any voice in the big list.
             </p>
           </section>
 
