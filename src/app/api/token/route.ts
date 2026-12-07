@@ -4,6 +4,7 @@ import { passwordOk } from "@/lib/auth";
 import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
 import { getSettings } from "@/lib/settings";
 import { DEFAULT_VOICES, validVoice } from "@/lib/voices";
+import { createMemoryToken } from "@/lib/memoryToken";
 
 export const runtime = "nodejs";
 
@@ -54,7 +55,15 @@ export async function POST(request: NextRequest) {
   const persona = settings.persona || DEFAULT_PERSONA;
   const savedVoice = settings.voices?.[model];
   const voice = validVoice(model, savedVoice) ? savedVoice : DEFAULT_VOICES[model];
-  const metadata = JSON.stringify({ model, imageUrl, persona, voice });
+  const metadata = JSON.stringify({
+    model,
+    imageUrl,
+    persona,
+    voice,
+    memory: settings.memory ?? "",
+    memoryUrl: `${request.nextUrl.origin}/api/memory`,
+    memoryToken: createMemoryToken(),
+  });
 
   const roomName = `room-${Date.now()}`;
   const identity = `matt-${Math.random().toString(36).slice(2, 8)}`;

@@ -12,6 +12,8 @@ type Loaded = {
   maxPersonaChars: number;
   voices: Record<string, string>;
   voiceOptions: Record<string, VoiceOption[]>;
+  memory: string;
+  maxMemoryChars: number;
 };
 
 const MODEL_LABELS: Record<string, string> = {
@@ -40,6 +42,7 @@ async function shrinkImage(file: File, maxSide = 1280): Promise<Blob> {
 export function SettingsPanel({ password, onClose }: { password: string; onClose: () => void }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [persona, setPersona] = useState("");
+  const [memory, setMemory] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +67,7 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
       .then((d) => {
         setData(d);
         setPersona(d.persona);
+        setMemory(d.memory);
       })
       .catch((e: Error) => setError(e.message));
   }, [post]);
@@ -77,6 +81,22 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
       setData(d);
       setPersona(d.persona);
       setStatus(reset ? "Personality reset to the original." : "Saved. Takes effect on your next call.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveMemory = async (text: string) => {
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const d = await post({ memory: text });
+      setData(d);
+      setMemory(d.memory);
+      setStatus(text ? "Memory saved." : "Memory cleared. She'll start fresh next call.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -215,6 +235,37 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
                 disabled={busy || !data.storage}
               >
                 Reset
+              </Button>
+            </div>
+          </section>
+          <section className="flex flex-col gap-2">
+            <label htmlFor="memory" className="text-sm font-medium">
+              What she remembers about you
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Updated automatically after each call. You can edit or clear it.
+            </p>
+            <textarea
+              id="memory"
+              value={memory}
+              onChange={(e) => setMemory(e.target.value)}
+              maxLength={data.maxMemoryChars}
+              rows={8}
+              placeholder="Nothing yet. She'll start remembering after your next call."
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+            <div className="flex gap-2">
+              <Button onClick={() => void saveMemory(memory)} disabled={busy || !data.storage} className="flex-1">
+                Save memory
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (window.confirm("Erase everything she remembers about you?")) void saveMemory("");
+                }}
+                disabled={busy || !data.storage}
+              >
+                Forget all
               </Button>
             </div>
           </section>

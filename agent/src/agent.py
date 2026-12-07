@@ -20,6 +20,7 @@ Env vars (set as LiveKit Cloud secrets):
 from __future__ import annotations
 
 import asyncio
+import datetime
 import json
 import logging
 import os
@@ -29,7 +30,18 @@ import re
 from dotenv import load_dotenv
 
 from livekit import agents, rtc
-from livekit.agents import Agent, AgentServer, AgentSession, TurnHandlingOptions, inference, room_io, utils
+import aiohttp
+
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    ChatContext,
+    TurnHandlingOptions,
+    inference,
+    room_io,
+    utils,
+)
 from livekit.plugins import lemonslice, noise_cancellation, openai
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -103,12 +115,82 @@ def build_session(model: str, voice: str | None = None) -> AgentSession:
     )
 
 
+# Always added after the editable personality, so these can't be edited away by accident.
+CALL_FACTS = """
+# Facts about this call (always true)
+- Matt called you and you picked up. He reached out to you, not the other way around.
+- You can only hear him. You cannot see him at all: his camera isn't connected. Never comment on how he looks, what he's wearing, his expression, or what's around him. If he asks whether you can see him, say no.
+""".strip()
+
+GREETING = (
+    "Matt just called you and you picked up. Greet him briefly and naturally, like a friend "
+    "answering a call. If you remember something recent about him, you can bring it up. "
+    "Don't act surprised that he called."
+)
+
+MEMORY_MODEL = "openai/gpt-5-mini"
+MAX_MEMORY_CHARS = 4000
+
+MEMORY_PROMPT = """You keep the memory notes that an AI companion named in the personality uses to remember Matt between calls.
+
+You get the current notes and the transcript of the call that just ended. Write the updated notes:
+- Keep everything still true from the current notes. Update anything the call changed.
+- Add durable things Matt shared: his life, work, schedule, plans, people he mentions, likes and dislikes, inside jokes, things he asked her to remember, and what you two talked about.
+- End with one line: "Last call: <date> - <one-sentence summary>". Replace any older "Last call" line.
+- Short bullet points, plain text, under 300 words. Only facts from the notes or the transcript. Don't invent anything.
+- Output only the notes."""
+
+
+def build_instructions(persona: str, memory: str) -> str:
+    parts = [persona.strip(), CALL_FACTS]
+    if memory.strip():
+        parts.append("# What you remember about Matt from past calls\n" + memory.strip())
+    else:
+        parts.append("# What you remember about Matt\nNothing yet. This is your first real conversation.")
+    return "\n\n".join(parts)
+
+
+def transcript_text(session: AgentSession) -> str:
+    lines = []
+    for item in session.history.items:
+        if getattr(item, "type", None) != "message" or item.role not in ("user", "assistant"):
+            continue
+        text = (item.text_content or "").strip()
+        if text:
+            lines.append(f"{'Matt' if item.role == 'user' else 'Her'}: {text}")
+    return "\n".join(lines)
+
+
+async def summarize_memory(old_memory: str, transcript: str, today: str) -> str | None:
+    chat = ChatContext()
+    chat.add_message(role="system", content=MEMORY_PROMPT)
+    chat.add_message(
+        role="user",
+        content=f"Today's date: {today}\n\nCurrent notes:\n{old_memory or '(none)'}\n\nTranscript:\n{transcript}",
+    )
+    out = ""
+    async with inference.LLM(model=MEMORY_MODEL).chat(chat_ctx=chat) as stream:
+        async for chunk in stream:
+            if chunk.delta and chunk.delta.content:
+                out += chunk.delta.content
+    out = out.strip()
+    return out[:MAX_MEMORY_CHARS] if out else None
+
+
+async def save_memory(url: str, token: str, memory: str) -> None:
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as http:
+        async with http.post(url, json={"token": token, "memory": memory}) as res:
+            if res.status != 200:
+                logger.warning("saving memory failed: %s %s", res.status, await res.text())
+
+
 class Companion(Agent):
     def __init__(self, persona: str) -> None:
         super().__init__(instructions=persona)
 
 
-server = AgentServer()
+# Extra time at the end of a call so memory can be saved.
+server = AgentServer(shutdown_process_timeout=60.0)
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
@@ -128,6 +210,9 @@ async def companion_agent(ctx: agents.JobContext) -> None:
     if not isinstance(persona, str) or not persona.strip():
         persona = load_persona()
     persona = persona.strip()[:8000]
+    memory = meta.get("memory") if isinstance(meta.get("memory"), str) else ""
+    memory_url = meta.get("memoryUrl")
+    memory_token = meta.get("memoryToken")
     logger.info("starting call", extra={"model": model})
 
     voice = meta.get("voice") if isinstance(meta.get("voice"), str) else None
@@ -159,7 +244,7 @@ async def companion_agent(ctx: agents.JobContext) -> None:
 
     await session.start(
         room=ctx.room,
-        agent=Companion(persona),
+        agent=Companion(build_instructions(persona, memory)),
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
                 noise_cancellation=noise_cancellation.BVC(),
@@ -168,10 +253,28 @@ async def companion_agent(ctx: agents.JobContext) -> None:
         ),
     )
 
+    # After the call, update her memory notes from the conversation.
+    async def _remember(_reason: str) -> None:
+        if not (isinstance(memory_url, str) and isinstance(memory_token, str)):
+            return
+        transcript = transcript_text(session)
+        if transcript.count("Matt:") < 2:
+            return  # too short to learn anything
+        try:
+            today = datetime.date.today().isoformat()
+            updated = await summarize_memory(memory, transcript[-30000:], today)
+            if updated:
+                await save_memory(memory_url, memory_token, updated)
+                logger.info("memory saved")
+        except Exception:
+            logger.exception("updating memory failed")
+
+    ctx.add_shutdown_callback(_remember)
+
     await utils.wait_for_agent(ctx.room)
     # Short pause so the phone has her audio playing before she starts talking.
     await asyncio.sleep(1.5)
-    await session.generate_reply()
+    await session.generate_reply(instructions=GREETING)
 
 
 if __name__ == "__main__":

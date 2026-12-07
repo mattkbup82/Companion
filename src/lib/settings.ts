@@ -1,10 +1,16 @@
 import { del, list, put } from "@vercel/blob";
 
-export type Settings = { persona?: string; imageUrl?: string; voices?: Record<string, string> };
+export type Settings = {
+  persona?: string;
+  imageUrl?: string;
+  voices?: Record<string, string>;
+  memory?: string;
+};
 
 const SETTINGS_PREFIX = "companion/settings-";
 const AVATAR_PREFIX = "companion/avatar-";
 export const MAX_PERSONA_CHARS = 6000;
+export const MAX_MEMORY_CHARS = 4000;
 
 /** True once a Vercel Blob store is connected to the project. */
 export function storageReady(): boolean {
@@ -28,6 +34,7 @@ export async function getSettings(): Promise<Settings> {
       persona: typeof data.persona === "string" ? data.persona : undefined,
       imageUrl: typeof data.imageUrl === "string" ? data.imageUrl : undefined,
       voices: data.voices && typeof data.voices === "object" ? data.voices : undefined,
+      memory: typeof data.memory === "string" ? data.memory : undefined,
     };
   } catch (e) {
     console.error("getSettings failed", e);
