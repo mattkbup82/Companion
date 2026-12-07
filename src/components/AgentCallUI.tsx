@@ -75,9 +75,12 @@ function ActiveCallPanel({
   const [avatarJoined, setAvatarJoined] = useState(false);
   const compactLayout = !avatarJoined;
 
+  // Turn the mic on while it's still ringing. On Android, starting the mic switches the
+  // phone into call-audio mode, which can mute playback for a few seconds; doing it early
+  // keeps that from swallowing her first words.
   useEffect(() => {
-    void room.localParticipant.setMicrophoneEnabled(avatarJoined);
-  }, [room, avatarJoined]);
+    void room.localParticipant.setMicrophoneEnabled(true);
+  }, [room]);
 
   // Give up if she hasn't appeared in time, instead of ringing forever.
   useEffect(() => {

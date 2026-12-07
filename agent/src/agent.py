@@ -19,6 +19,7 @@ Env vars (set as LiveKit Cloud secrets):
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -168,6 +169,8 @@ async def companion_agent(ctx: agents.JobContext) -> None:
     )
 
     await utils.wait_for_agent(ctx.room)
+    # Short pause so the phone has her audio playing before she starts talking.
+    await asyncio.sleep(1.5)
     await session.generate_reply()
 
 
