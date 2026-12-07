@@ -3,11 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
+type VoiceOption = { id: string; label: string };
+
 type Loaded = {
   storage: boolean;
   persona: string;
   imageUrl: string | null;
   maxPersonaChars: number;
+  voices: Record<string, string>;
+  voiceOptions: Record<string, VoiceOption[]>;
+};
+
+const MODEL_LABELS: Record<string, string> = {
+  "gpt-live": "GPT-Live voice",
+  grok: "Grok Voice voice",
+  venice: "Venice voice",
 };
 
 /** Shrinks a phone photo to a reasonable JPEG before upload. */
@@ -67,6 +77,21 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
       setData(d);
       setPersona(d.persona);
       setStatus(reset ? "Personality reset to the original." : "Saved. Takes effect on your next call.");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveVoice = async (model: string, voice: string) => {
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const d = await post({ voices: { [model]: voice } });
+      setData(d);
+      setStatus("Voice saved. Takes effect on your next call.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -141,6 +166,30 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
             </Button>
             <p className="text-xs text-muted-foreground text-center">
               Use a made-up, clearly adult person facing the camera, head and shoulders, mouth closed.
+            </p>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-medium">Voice</h2>
+            {Object.entries(MODEL_LABELS).map(([model, label]) => (
+              <label key={model} className="flex flex-col gap-1 text-xs text-muted-foreground">
+                {label}
+                <select
+                  value={data.voices[model] ?? ""}
+                  onChange={(e) => void saveVoice(model, e.target.value)}
+                  disabled={busy || !data.storage}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground"
+                >
+                  {(data.voiceOptions[model] ?? []).map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <p className="text-xs text-muted-foreground">
+              Each brain has its own voices. If a call won&apos;t start after changing one, switch it back.
             </p>
           </section>
 

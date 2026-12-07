@@ -23,6 +23,7 @@ import json
 import logging
 import os
 import pathlib
+import re
 
 from dotenv import load_dotenv
 
@@ -57,12 +58,18 @@ def load_persona() -> str:
     return PERSONA_FILE.read_text(encoding="utf-8").strip()
 
 
-def build_session(model: str) -> AgentSession:
+DEFAULT_VOICES = {"gpt-live": "marin", "grok": "eve", "venice": "ara"}
+_VOICE_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
+
+
+def build_session(model: str, voice: str | None = None) -> AgentSession:
     away = float(_int_env("USER_AWAY_TIMEOUT", 300))
+    if not voice or not _VOICE_RE.match(voice):
+        voice = DEFAULT_VOICES.get(model, "marin")
 
     if model == "grok":
         return AgentSession(
-            llm=inference.RealtimeModel("xai/grok-voice-3.0", voice="eve"),
+            llm=inference.RealtimeModel("xai/grok-voice-3.0", voice=voice),
             user_away_timeout=away,
         )
 
@@ -77,8 +84,7 @@ def build_session(model: str) -> AgentSession:
                 base_url="https://api.venice.ai/api/v1",
                 api_key=api_key,
             ),
-            # Female Cartesia voice (same one LemonSlice's example uses).
-            tts="cartesia/sonic-3:9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",
+            tts=inference.TTS(model="xai/tts-1", voice=voice, language="en"),
             turn_handling=TurnHandlingOptions(
                 interruption={"resume_false_interruption": True},
             ),
@@ -87,7 +93,7 @@ def build_session(model: str) -> AgentSession:
 
     # Default: GPT-Live, full duplex (listens and talks at the same time).
     return AgentSession(
-        llm=inference.DuplexModel(os.getenv("GPT_LIVE_MODEL", "openai/gpt-live-1"), voice="marin"),
+        llm=inference.DuplexModel(os.getenv("GPT_LIVE_MODEL", "openai/gpt-live-1"), voice=voice),
         user_away_timeout=away,
     )
 
@@ -119,7 +125,8 @@ async def companion_agent(ctx: agents.JobContext) -> None:
     persona = persona.strip()[:8000]
     logger.info("starting call", extra={"model": model})
 
-    session = build_session(model)
+    voice = meta.get("voice") if isinstance(meta.get("voice"), str) else None
+    session = build_session(model, voice)
 
     # Hang up after a long stretch of silence so a forgotten call doesn't burn paid minutes.
     @session.on("user_state_changed")

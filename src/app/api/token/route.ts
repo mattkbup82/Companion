@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { passwordOk } from "@/lib/auth";
 import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
 import { getSettings } from "@/lib/settings";
+import { DEFAULT_VOICES, validVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 
@@ -51,7 +52,9 @@ export async function POST(request: NextRequest) {
   const settings = await getSettings();
   const imageUrl = await resolveImageUrl(request, settings.imageUrl);
   const persona = settings.persona || DEFAULT_PERSONA;
-  const metadata = JSON.stringify({ model, imageUrl, persona });
+  const savedVoice = settings.voices?.[model];
+  const voice = validVoice(model, savedVoice) ? savedVoice : DEFAULT_VOICES[model];
+  const metadata = JSON.stringify({ model, imageUrl, persona, voice });
 
   const roomName = `room-${Date.now()}`;
   const identity = `matt-${Math.random().toString(36).slice(2, 8)}`;

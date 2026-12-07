@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { passwordOk } from "@/lib/auth";
 import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
 import { MAX_PERSONA_CHARS, getSettings, saveSettings, storageReady } from "@/lib/settings";
+import { DEFAULT_VOICES, VOICE_OPTIONS, validVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,12 +13,28 @@ export async function POST(request: NextRequest) {
     password?: string;
     persona?: string;
     reset?: boolean;
+    voices?: Record<string, unknown>;
   };
   if (!passwordOk(body.password)) {
     return NextResponse.json({ error: "Wrong password" }, { status: 401 });
   }
 
   const ready = storageReady();
+
+  if (body.voices && typeof body.voices === "object") {
+    if (!ready) {
+      return NextResponse.json(
+        { error: "Storage isn't connected yet, so changes can't be saved." },
+        { status: 400 },
+      );
+    }
+    const current = (await getSettings()).voices ?? {};
+    const voices: Record<string, string> = { ...current };
+    for (const [model, voice] of Object.entries(body.voices)) {
+      if (validVoice(model, voice)) voices[model] = voice;
+    }
+    await saveSettings({ voices });
+  }
 
   if (typeof body.persona === "string" || body.reset) {
     if (!ready) {
@@ -35,6 +52,8 @@ export async function POST(request: NextRequest) {
     storage: ready,
     persona: s.persona || DEFAULT_PERSONA,
     imageUrl: s.imageUrl ?? null,
+    voices: { ...DEFAULT_VOICES, ...(s.voices ?? {}) },
+    voiceOptions: VOICE_OPTIONS,
     maxPersonaChars: MAX_PERSONA_CHARS,
   });
 }

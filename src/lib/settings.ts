@@ -1,6 +1,6 @@
 import { del, list, put } from "@vercel/blob";
 
-export type Settings = { persona?: string; imageUrl?: string };
+export type Settings = { persona?: string; imageUrl?: string; voices?: Record<string, string> };
 
 const SETTINGS_PREFIX = "companion/settings-";
 const AVATAR_PREFIX = "companion/avatar-";
@@ -27,6 +27,7 @@ export async function getSettings(): Promise<Settings> {
     return {
       persona: typeof data.persona === "string" ? data.persona : undefined,
       imageUrl: typeof data.imageUrl === "string" ? data.imageUrl : undefined,
+      voices: data.voices && typeof data.voices === "object" ? data.voices : undefined,
     };
   } catch (e) {
     console.error("getSettings failed", e);
