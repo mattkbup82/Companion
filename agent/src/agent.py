@@ -270,6 +270,8 @@ async def companion_agent(ctx: agents.JobContext) -> None:
     await session.start(
         room=ctx.room,
         agent=Companion(build_instructions(persona, memory)),
+        # Never upload call audio or transcripts to LiveKit Cloud, whatever the project setting says.
+        record=False,
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
                 noise_cancellation=noise_cancellation.BVC(),
