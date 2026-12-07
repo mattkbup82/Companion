@@ -42,12 +42,32 @@ def all_voice_ids() -> list[str]:
     return sorted(set(ids))
 
 
+def clean_credentials() -> tuple[str, str]:
+    """Trim stray spaces/line breaks that can sneak into pasted secrets."""
+    out = []
+    for name in ("LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "LIVEKIT_URL"):
+        raw = os.getenv(name, "")
+        clean = raw.strip()
+        if raw != clean:
+            print(f"note: {name} had extra spaces or line breaks; trimmed them")
+        if not clean:
+            print(f"note: {name} is empty")
+        os.environ[name] = clean
+        out.append(clean)
+    return out[0], out[1]
+
+
+API_KEY, API_SECRET = "", ""
+
+
 async def record(http: aiohttp.ClientSession, voice_id: str) -> None:
     out = OUT / file_name(voice_id)
     if out.exists() and not FORCE:
         return
     model, voice = voice_id.split(":", 1)
-    tts = inference.TTS(model=model, voice=voice, language="en", http_session=http)
+    tts = inference.TTS(
+        model=model, voice=voice, language="en", http_session=http, api_key=API_KEY, api_secret=API_SECRET
+    )
     try:
         frames: list[rtc.AudioFrame] = []
         async with tts.synthesize(SAMPLE) as stream:
@@ -66,6 +86,9 @@ async def record(http: aiohttp.ClientSession, voice_id: str) -> None:
 
 
 async def main() -> int:
+    global API_KEY, API_SECRET
+    API_KEY, API_SECRET = clean_credentials()
+    print(f"key starts with {API_KEY[:3]!r}, length {len(API_KEY)}; secret length {len(API_SECRET)}")
     OUT.mkdir(parents=True, exist_ok=True)
     ids = all_voice_ids()
     failed: list[str] = []
