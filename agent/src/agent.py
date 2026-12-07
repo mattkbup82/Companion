@@ -59,6 +59,7 @@ def load_persona() -> str:
 
 
 DEFAULT_VOICES = {"gpt-live": "marin", "grok": "eve", "venice": "ara"}
+GROK_VOICES = {"eve", "ara", "sal", "rex", "leo", "aurora", "luna", "liora", "carina", "celeste"}
 _VOICE_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 
 
@@ -73,10 +74,13 @@ def build_session(model: str, voice: str | None = None) -> AgentSession:
             user_away_timeout=away,
         )
 
+    if model == "venice" and not os.getenv("VENICE_API_KEY"):
+        # No Venice account set up yet: use Grok instead of failing the call.
+        logger.warning("VENICE_API_KEY not set, falling back to Grok Voice")
+        return build_session("grok", voice if voice in GROK_VOICES else None)
+
     if model == "venice":
-        api_key = os.getenv("VENICE_API_KEY")
-        if not api_key:
-            raise RuntimeError("VENICE_API_KEY is not set, so the Venice option can't run")
+        api_key = os.environ["VENICE_API_KEY"]
         return AgentSession(
             stt=inference.STT(model="deepgram/nova-3", language="en"),
             llm=openai.LLM(

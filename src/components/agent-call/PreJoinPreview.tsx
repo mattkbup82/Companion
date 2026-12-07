@@ -10,7 +10,7 @@ const PREVIEW_SIZE_PX = 250;
 export const MODEL_OPTIONS = [
   { id: "gpt-live", label: "GPT-Live (most natural)" },
   { id: "grok", label: "Grok Voice" },
-  { id: "venice", label: "Venice Uncensored" },
+  { id: "venice", label: "Venice Uncensored (not set up yet)" },
 ] as const;
 
 function load(key: string): string {

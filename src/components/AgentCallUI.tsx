@@ -34,6 +34,8 @@ const TOPIC_CHAT = "lk.chat";
 
 const DEFAULT_PLACEHOLDER_VIDEO = "/welcome.mp4";
 
+const NO_ANSWER_TIMEOUT_MS = 45_000;
+
 function useRemoteAgentVideo() {
   const room = useRoomContext();
   const tracks = useTracks([Track.Source.Camera]);
@@ -57,12 +59,14 @@ function ActiveCallPanel({
   placeholderVideoUrl,
   onAvatarDisconnected,
   onHangUp,
+  onNoAnswer,
 }: {
   activeWidth: number;
   activeHeight: number;
   placeholderVideoUrl?: string | null;
   onAvatarDisconnected: () => void;
   onHangUp: () => void;
+  onNoAnswer: () => void;
 }) {
   const room = useRoomContext();
   const remoteParticipants = useRemoteParticipants();
@@ -74,6 +78,16 @@ function ActiveCallPanel({
   useEffect(() => {
     void room.localParticipant.setMicrophoneEnabled(avatarJoined);
   }, [room, avatarJoined]);
+
+  // Give up if she hasn't appeared in time, instead of ringing forever.
+  useEffect(() => {
+    if (avatarJoined) return;
+    const id = setTimeout(() => {
+      room.disconnect().catch(() => {});
+      onNoAnswer();
+    }, NO_ANSWER_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [room, avatarJoined, onNoAnswer]);
 
   useEffect(() => {
     if (!compactLayout) return;
@@ -192,8 +206,15 @@ function ActiveCallPanel({
       )}
 
       {compactLayout && (
-        <Button size="default" disabled variant="secondary">
-          Calling…
+        <Button
+          size="default"
+          variant="secondary"
+          onClick={() => {
+            room.disconnect().catch(() => {});
+            onHangUp();
+          }}
+        >
+          Calling… (tap to cancel)
         </Button>
       )}
 
@@ -292,6 +313,11 @@ export default function AgentCallUI({
     setTokenState(null);
   }, []);
 
+  const handleNoAnswer = useCallback(() => {
+    setTokenState(null);
+    setStartError("She didn't pick up. Try again, or pick a different model or voice.");
+  }, []);
+
   const placeholderVideo = placeholderVideoUrl ?? DEFAULT_PLACEHOLDER_VIDEO;
 
   if (settingsPassword !== null && (!token || !serverUrl)) {
@@ -328,6 +354,7 @@ export default function AgentCallUI({
           placeholderVideoUrl={placeholderVideo}
           onAvatarDisconnected={handleAvatarDisconnected}
           onHangUp={handleHangUp}
+          onNoAnswer={handleNoAnswer}
         />
       </LiveKitRoom>
     </div>
