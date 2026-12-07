@@ -35,6 +35,7 @@ const TOPIC_CHAT = "lk.chat";
 const DEFAULT_PLACEHOLDER_VIDEO = "/welcome.mp4";
 
 const NO_ANSWER_TIMEOUT_MS = 45_000;
+const BACKGROUND_HANGUP_MS = 10_000;
 
 function useRemoteAgentVideo() {
   const room = useRoomContext();
@@ -81,6 +82,28 @@ function ActiveCallPanel({
   useEffect(() => {
     void room.localParticipant.setMicrophoneEnabled(true);
   }, [room]);
+
+  // Hang up if the app goes to the background or the screen turns off, so a forgotten
+  // call doesn't keep billing video minutes. A short grace period allows quick app switches.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        timer = setTimeout(() => {
+          room.disconnect().catch(() => {});
+          onHangUp();
+        }, BACKGROUND_HANGUP_MS);
+      } else if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (timer) clearTimeout(timer);
+    };
+  }, [room, onHangUp]);
 
   // Give up if she hasn't appeared in time, instead of ringing forever.
   useEffect(() => {
