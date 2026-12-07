@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 type VoiceOption = { id: string; label: string };
+type VoiceSetting = { key: string; label: string; groups: { group: string; options: VoiceOption[] }[] };
 
 type Loaded = {
   storage: boolean;
@@ -11,16 +12,12 @@ type Loaded = {
   imageUrl: string | null;
   maxPersonaChars: number;
   voices: Record<string, string>;
-  voiceOptions: Record<string, VoiceOption[]>;
+  voiceSettings: VoiceSetting[];
   memory: string;
   maxMemoryChars: number;
 };
 
-const MODEL_LABELS: Record<string, string> = {
-  "gpt-live": "GPT-Live voice",
-  grok: "Grok Voice voice",
-  venice: "Venice voice",
-};
+
 
 /** Shrinks a phone photo to a reasonable JPEG before upload. */
 async function shrinkImage(file: File, maxSide = 1280): Promise<Blob> {
@@ -104,12 +101,12 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
     }
   };
 
-  const saveVoice = async (model: string, voice: string) => {
+  const saveVoice = async (key: string, voice: string) => {
     setBusy(true);
     setError(null);
     setStatus(null);
     try {
-      const d = await post({ voices: { [model]: voice } });
+      const d = await post({ voices: { [key]: voice } });
       setData(d);
       setStatus("Voice saved. Takes effect on your next call.");
     } catch (e) {
@@ -191,25 +188,29 @@ export function SettingsPanel({ password, onClose }: { password: string; onClose
 
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-medium">Voice</h2>
-            {Object.entries(MODEL_LABELS).map(([model, label]) => (
-              <label key={model} className="flex flex-col gap-1 text-xs text-muted-foreground">
-                {label}
+            {data.voiceSettings.map((vs) => (
+              <label key={vs.key} className="flex flex-col gap-1 text-xs text-muted-foreground">
+                {vs.label}
                 <select
-                  value={data.voices[model] ?? ""}
-                  onChange={(e) => void saveVoice(model, e.target.value)}
+                  value={data.voices[vs.key] ?? ""}
+                  onChange={(e) => void saveVoice(vs.key, e.target.value)}
                   disabled={busy || !data.storage}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground"
                 >
-                  {(data.voiceOptions[model] ?? []).map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
+                  {vs.groups.map((g) => (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.options.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>
             ))}
             <p className="text-xs text-muted-foreground">
-              Each brain has its own voices. If a call won&apos;t start after changing one, switch it back.
+              GPT-Live and Grok Voice can only use their own voices. The text models can use any voice in the big list. If a call won&apos;t start after changing a voice, switch it back.
             </p>
           </section>
 

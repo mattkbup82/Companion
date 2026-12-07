@@ -4,14 +4,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VideoCameraIcon } from "@heroicons/react/16/solid";
 import { cn } from "@/lib/utils";
+import { MODEL_LIST } from "@/lib/models";
 
 const PREVIEW_SIZE_PX = 250;
 
-export const MODEL_OPTIONS = [
-  { id: "gpt-live", label: "GPT-Live (most natural)" },
-  { id: "grok", label: "Grok Voice" },
-  { id: "venice", label: "Venice Uncensored (not set up yet)" },
-] as const;
+export const MODEL_OPTIONS = MODEL_LIST;
 
 function load(key: string): string {
   try {

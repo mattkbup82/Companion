@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { passwordOk } from "@/lib/auth";
 import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
 import { MAX_MEMORY_CHARS, MAX_PERSONA_CHARS, getSettings, saveSettings, storageReady } from "@/lib/settings";
-import { DEFAULT_VOICES, VOICE_OPTIONS, validVoice } from "@/lib/voices";
+import { DEFAULT_VOICES, VOICE_SETTINGS, validVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,8 +31,8 @@ export async function POST(request: NextRequest) {
     }
     const current = (await getSettings()).voices ?? {};
     const voices: Record<string, string> = { ...current };
-    for (const [model, voice] of Object.entries(body.voices)) {
-      if (validVoice(model, voice)) voices[model] = voice;
+    for (const [key, voice] of Object.entries(body.voices)) {
+      if (validVoice(key, voice)) voices[key] = voice;
     }
     await saveSettings({ voices });
   }
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     persona: s.persona || DEFAULT_PERSONA,
     imageUrl: s.imageUrl ?? null,
     voices: { ...DEFAULT_VOICES, ...(s.voices ?? {}) },
-    voiceOptions: VOICE_OPTIONS,
+    voiceSettings: VOICE_SETTINGS,
     memory: s.memory ?? "",
     maxMemoryChars: MAX_MEMORY_CHARS,
     maxPersonaChars: MAX_PERSONA_CHARS,

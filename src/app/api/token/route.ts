@@ -3,13 +3,12 @@ import { type NextRequest, NextResponse } from "next/server";
 import { passwordOk } from "@/lib/auth";
 import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
 import { getSettings } from "@/lib/settings";
-import { DEFAULT_VOICES, validVoice } from "@/lib/voices";
+import { DEFAULT_VOICES, validVoice, voiceKeyFor } from "@/lib/voices";
+import { MODEL_IDS } from "@/lib/models";
 import { createMemoryToken } from "@/lib/memoryToken";
 
 export const runtime = "nodejs";
 
-const MODELS = ["gpt-live", "grok", "venice"] as const;
-type Model = (typeof MODELS)[number];
 
 // LemonSlice's sample face, used until public/avatar.jpg exists.
 const FALLBACK_IMAGE_URL =
@@ -49,12 +48,13 @@ export async function POST(request: NextRequest) {
   }
 
   const agentName = (process.env.AGENT_NAME ?? "companion").trim();
-  const model: Model = MODELS.includes(body.model as Model) ? (body.model as Model) : "gpt-live";
+  const model = MODEL_IDS.includes(body.model ?? "") ? body.model! : "gpt-live";
   const settings = await getSettings();
   const imageUrl = await resolveImageUrl(request, settings.imageUrl);
   const persona = settings.persona || DEFAULT_PERSONA;
-  const savedVoice = settings.voices?.[model];
-  const voice = validVoice(model, savedVoice) ? savedVoice : DEFAULT_VOICES[model];
+  const voiceKey = voiceKeyFor(model);
+  const savedVoice = settings.voices?.[voiceKey];
+  const voice = validVoice(voiceKey, savedVoice) ? savedVoice : DEFAULT_VOICES[voiceKey];
   const metadata = JSON.stringify({
     model,
     imageUrl,

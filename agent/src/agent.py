@@ -5,9 +5,10 @@ The brain, face and personality are picked per call from the web page (sent in
 the dispatch metadata). Fallbacks: DEFAULT_MODEL env var / "gpt-live",
 LemonSlice's sample face, and persona.md.
 
-  gpt-live  -> OpenAI GPT-Live (full-duplex speech-to-speech, most natural flow)
-  grok      -> xAI Grok Voice (speech-to-speech, turn-based)
-  venice    -> Venice Uncensored (text model; chained ears -> brain -> voice)
+  gpt-live   -> OpenAI GPT-Live (full-duplex speech-to-speech, most natural flow)
+  grok       -> xAI Grok Voice (speech-to-speech, turn-based)
+  grok-text, deepseek, kimi, venice
+             -> text models, chained ears -> brain -> voice, any TTS voice
 
 Env vars (set as LiveKit Cloud secrets):
   LEMONSLICE_API_KEY   required
@@ -57,7 +58,14 @@ DEFAULT_IMAGE_URL = "https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com/inf
 
 PERSONA_FILE = pathlib.Path(__file__).resolve().parent / "persona.md"
 
-MODELS = ("gpt-live", "grok", "venice")
+MODELS = ("gpt-live", "grok", "grok-text", "deepseek", "kimi", "venice")
+
+# Text models (chained: ears -> brain -> voice) served through LiveKit Inference.
+TEXT_LLMS = {
+    "grok-text": "xai/grok-4.20-0309-non-reasoning",
+    "deepseek": "deepseek-ai/deepseek-v4.1-flash-1017",
+    "kimi": "moonshotai/kimi-k2.6",
+}
 
 
 def _int_env(name: str, default: int) -> int:
@@ -71,40 +79,57 @@ def load_persona() -> str:
     return PERSONA_FILE.read_text(encoding="utf-8").strip()
 
 
-DEFAULT_VOICES = {"gpt-live": "marin", "grok": "eve", "venice": "ara"}
+DEFAULT_VOICES = {"gpt-live": "marin", "grok": "eve", "text": "xai/tts-1:ara"}
 GROK_VOICES = {"eve", "ara", "sal", "rex", "leo", "aurora", "luna", "liora", "carina", "celeste"}
 _VOICE_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
+# Text-model voices look like "<tts model>:<voice>", e.g. "deepgram/aura-2:thalia".
+_TTS_VOICE_RE = re.compile(r"^[a-z0-9./_-]{1,60}:[A-Za-z0-9_-]{1,40}$")
+
+
+def build_tts(voice: str | None) -> inference.TTS:
+    if not voice or not _TTS_VOICE_RE.match(voice):
+        voice = DEFAULT_VOICES["text"]
+    tts_model, tts_voice = voice.split(":", 1)
+    return inference.TTS(model=tts_model, voice=tts_voice, language="en")
+
+
+def chained_session(llm, voice: str | None, away: float) -> AgentSession:
+    return AgentSession(
+        stt=inference.STT(model="deepgram/nova-3", language="en"),
+        llm=llm,
+        tts=build_tts(voice),
+        turn_handling=TurnHandlingOptions(
+            interruption={"resume_false_interruption": True},
+        ),
+        user_away_timeout=away,
+    )
 
 
 def build_session(model: str, voice: str | None = None) -> AgentSession:
     away = float(_int_env("USER_AWAY_TIMEOUT", 300))
+
+    if model == "venice" and not os.getenv("VENICE_API_KEY"):
+        # No Venice account set up yet: use Grok 4.20 text instead of failing the call.
+        logger.warning("VENICE_API_KEY not set, falling back to Grok 4.20")
+        model = "grok-text"
+
+    if model == "venice":
+        llm = openai.LLM(
+            model="venice-uncensored",
+            base_url="https://api.venice.ai/api/v1",
+            api_key=os.environ["VENICE_API_KEY"],
+        )
+        return chained_session(llm, voice, away)
+
+    if model in TEXT_LLMS:
+        return chained_session(inference.LLM(model=TEXT_LLMS[model]), voice, away)
+
     if not voice or not _VOICE_RE.match(voice):
         voice = DEFAULT_VOICES.get(model, "marin")
 
     if model == "grok":
         return AgentSession(
             llm=inference.RealtimeModel("xai/grok-voice-3.0", voice=voice),
-            user_away_timeout=away,
-        )
-
-    if model == "venice" and not os.getenv("VENICE_API_KEY"):
-        # No Venice account set up yet: use Grok instead of failing the call.
-        logger.warning("VENICE_API_KEY not set, falling back to Grok Voice")
-        return build_session("grok", voice if voice in GROK_VOICES else None)
-
-    if model == "venice":
-        api_key = os.environ["VENICE_API_KEY"]
-        return AgentSession(
-            stt=inference.STT(model="deepgram/nova-3", language="en"),
-            llm=openai.LLM(
-                model="venice-uncensored",
-                base_url="https://api.venice.ai/api/v1",
-                api_key=api_key,
-            ),
-            tts=inference.TTS(model="xai/tts-1", voice=voice, language="en"),
-            turn_handling=TurnHandlingOptions(
-                interruption={"resume_false_interruption": True},
-            ),
             user_away_timeout=away,
         )
 
