@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { AgentVideoView } from "@/components/agent-call/AgentVideoView";
 import { CallControlsBar } from "@/components/agent-call/CallControlsBar";
 import { PreJoinPreview } from "@/components/agent-call/PreJoinPreview";
+import { SettingsPanel } from "@/components/SettingsPanel";
 
 const WIDGET_ASPECT_RATIO = 2 / 3;
 
@@ -248,6 +249,7 @@ export default function AgentCallUI({
     return () => window.removeEventListener("resize", calc);
   }, [customActiveWidth, customActiveHeight]);
 
+  const [settingsPassword, setSettingsPassword] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
 
@@ -292,9 +294,14 @@ export default function AgentCallUI({
 
   const placeholderVideo = placeholderVideoUrl ?? DEFAULT_PLACEHOLDER_VIDEO;
 
+  if (settingsPassword !== null && (!token || !serverUrl)) {
+    return <SettingsPanel password={settingsPassword} onClose={() => setSettingsPassword(null)} />;
+  }
+
   if (!token || !serverUrl) {
     return (
       <PreJoinPreview
+        onOpenSettings={setSettingsPassword}
         placeholderVideo={placeholderVideo}
         onStartCall={handleStartCall}
         error={startError}

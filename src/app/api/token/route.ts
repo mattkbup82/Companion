@@ -1,6 +1,8 @@
 import { AccessToken, RoomAgentDispatch, RoomConfiguration } from "livekit-server-sdk";
-import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import { passwordOk } from "@/lib/auth";
+import { DEFAULT_PERSONA } from "@/lib/defaultPersona";
+import { getSettings } from "@/lib/settings";
 
 export const runtime = "nodejs";
 
@@ -11,15 +13,8 @@ type Model = (typeof MODELS)[number];
 const FALLBACK_IMAGE_URL =
   "https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com/inf2-image-uploads/resized-image-MsYROR20dQfBG4KOLMe0pR7t34TSB0.jpg";
 
-function passwordOk(given: string | null): boolean {
-  const expected = process.env.APP_PASSWORD ?? "";
-  if (!expected || !given) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-async function resolveImageUrl(request: NextRequest): Promise<string> {
+async function resolveImageUrl(request: NextRequest, saved?: string): Promise<string> {
+  if (saved) return saved;
   if (process.env.AVATAR_IMAGE_URL) return process.env.AVATAR_IMAGE_URL;
   const candidate = `${request.nextUrl.origin}/avatar.jpg`;
   try {
@@ -39,7 +34,7 @@ export async function POST(request: NextRequest) {
     // empty body
   }
 
-  if (!passwordOk(body.password ?? null)) {
+  if (!passwordOk(body.password)) {
     return NextResponse.json({ error: "Wrong password" }, { status: 401 });
   }
 
@@ -53,8 +48,10 @@ export async function POST(request: NextRequest) {
 
   const agentName = (process.env.AGENT_NAME ?? "companion").trim();
   const model: Model = MODELS.includes(body.model as Model) ? (body.model as Model) : "gpt-live";
-  const imageUrl = await resolveImageUrl(request);
-  const metadata = JSON.stringify({ model, imageUrl });
+  const settings = await getSettings();
+  const imageUrl = await resolveImageUrl(request, settings.imageUrl);
+  const persona = settings.persona || DEFAULT_PERSONA;
+  const metadata = JSON.stringify({ model, imageUrl, persona });
 
   const roomName = `room-${Date.now()}`;
   const identity = `matt-${Math.random().toString(36).slice(2, 8)}`;

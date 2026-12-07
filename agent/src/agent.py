@@ -1,8 +1,9 @@
 """
 Companion agent: LemonSlice avatar face + a swappable brain.
 
-The brain is picked per call from the web page (sent in the dispatch metadata),
-falling back to the DEFAULT_MODEL env var, then "gpt-live".
+The brain, face and personality are picked per call from the web page (sent in
+the dispatch metadata). Fallbacks: DEFAULT_MODEL env var / "gpt-live",
+LemonSlice's sample face, and persona.md.
 
   gpt-live  -> OpenAI GPT-Live (full-duplex speech-to-speech, most natural flow)
   grok      -> xAI Grok Voice (speech-to-speech, turn-based)
@@ -92,8 +93,8 @@ def build_session(model: str) -> AgentSession:
 
 
 class Companion(Agent):
-    def __init__(self) -> None:
-        super().__init__(instructions=load_persona())
+    def __init__(self, persona: str) -> None:
+        super().__init__(instructions=persona)
 
 
 server = AgentServer()
@@ -111,6 +112,11 @@ async def companion_agent(ctx: agents.JobContext) -> None:
     if model not in MODELS:
         model = "gpt-live"
     image_url = meta.get("imageUrl") or DEFAULT_IMAGE_URL
+    # Personality comes from the app's Settings screen; persona.md is the fallback.
+    persona = meta.get("persona")
+    if not isinstance(persona, str) or not persona.strip():
+        persona = load_persona()
+    persona = persona.strip()[:8000]
     logger.info("starting call", extra={"model": model})
 
     session = build_session(model)
@@ -141,7 +147,7 @@ async def companion_agent(ctx: agents.JobContext) -> None:
 
     await session.start(
         room=ctx.room,
-        agent=Companion(),
+        agent=Companion(persona),
         room_options=room_io.RoomOptions(
             audio_input=room_io.AudioInputOptions(
                 noise_cancellation=noise_cancellation.BVC(),

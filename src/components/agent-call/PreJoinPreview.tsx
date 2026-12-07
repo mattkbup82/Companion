@@ -33,12 +33,14 @@ function save(key: string, value: string) {
 export function PreJoinPreview({
   placeholderVideo,
   onStartCall,
+  onOpenSettings,
   error,
   busy,
   className,
 }: {
   placeholderVideo: string | null;
   onStartCall: (opts: { password: string; model: string }) => void;
+  onOpenSettings: (password: string) => void;
   error?: string | null;
   busy?: boolean;
   className?: string;
@@ -46,7 +48,9 @@ export function PreJoinPreview({
   const [password, setPassword] = useState("");
   const [model, setModel] = useState<string>("gpt-live");
 
+  // Restore remembered values after mount (localStorage isn't available during prerender).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPassword(load("companion.password"));
     const m = load("companion.model");
     if (MODEL_OPTIONS.some((o) => o.id === m)) setModel(m);
@@ -105,6 +109,18 @@ export function PreJoinPreview({
       <Button onClick={start} disabled={busy || !password} size="default" className="gap-2 w-full">
         <VideoCameraIcon className="w-5 h-5" />
         {busy ? "Connecting..." : "Start call"}
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={!password}
+        onClick={() => {
+          save("companion.password", password);
+          onOpenSettings(password);
+        }}
+      >
+        Settings (face and personality)
       </Button>
     </div>
   );
