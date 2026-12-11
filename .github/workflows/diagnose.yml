@@ -1,0 +1,26 @@
+# Manual health check: can this project still use LiveKit Inference?
+name: Diagnose
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Test inference
+        working-directory: agent
+        run: |
+          uv sync --locked --no-dev
+          uv run python ../scripts/diagnose.py
+      - name: Agent status
+        uses: livekit/deploy-action@v2
+        with:
+          OPERATION: status
+          WORKING_DIRECTORY: agent
