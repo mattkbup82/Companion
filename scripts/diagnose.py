@@ -14,7 +14,7 @@ SECRET = os.environ.get("LIVEKIT_API_SECRET", "").strip()
 async def test_llm(http: aiohttp.ClientSession) -> None:
     chat = ChatContext()
     chat.add_message(role="user", content="Say OK.")
-    llm = inference.LLM(model="openai/gpt-5-mini", api_key=KEY, api_secret=SECRET, http_session=http)
+    llm = inference.LLM(model="openai/gpt-5-mini", api_key=KEY, api_secret=SECRET)
     out = ""
     async with llm.chat(chat_ctx=chat) as stream:
         async for chunk in stream:
